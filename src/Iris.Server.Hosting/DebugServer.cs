@@ -63,7 +63,10 @@ public sealed class DebugServer : IDebugServer
 
 		hostBuilder.WebHost.ConfigureKestrel(kestrel =>
 		{
-			kestrel.ListenLocalhost(options.Port);
+			if (options.Port == 0)
+				kestrel.Listen(System.Net.IPAddress.Loopback, 0);
+			else
+				kestrel.ListenLocalhost(options.Port);
 		});
 
 		var cdpBuilder = hostBuilder.Services.AddCdpServer(o =>
