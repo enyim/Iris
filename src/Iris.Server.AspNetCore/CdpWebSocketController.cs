@@ -20,6 +20,23 @@ public sealed class CdpWebSocketController(ICdpTargetRegistry registry, CdpSessi
 			return;
 		}
 
+		await AcceptSessionAsync($"page:{id}");
+	}
+
+	[HttpGet("/devtools/browser/{id}")]
+	public async Task BrowserWebSocket(string id)
+	{
+		if (!String.Equals(id, registry.BrowserId, StringComparison.Ordinal))
+		{
+			HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+			return;
+		}
+
+		await AcceptSessionAsync($"browser:{id}");
+	}
+
+	private async Task AcceptSessionAsync(string connectionId)
+	{
 		if (!HttpContext.WebSockets.IsWebSocketRequest)
 		{
 			HttpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -30,11 +47,7 @@ public sealed class CdpWebSocketController(ICdpTargetRegistry registry, CdpSessi
 
 		var connection = connectionFactory(socket);
 
-		await using var session = sessionFactory.Create(connection, $"page:{id}");
+		await using var session = sessionFactory.Create(connection, connectionId);
 		await session.RunAsync(HttpContext.RequestAborted);
 	}
-
-	//[HttpGet("/devtools/browser/{id}")]
-	//public async Task BrowserWebSocket(string id) =>
-	//	await RunSessionAsync($"browser:{id}");
 }

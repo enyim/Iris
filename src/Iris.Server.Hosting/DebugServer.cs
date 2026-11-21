@@ -3,6 +3,8 @@ using Enyim.Iris.Server.Targets;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -17,15 +19,26 @@ namespace Enyim.Iris.Server.Hosting;
 public sealed class DebugServer : IDebugServer
 {
 	private readonly WebApplication app;
+	private readonly string pageWebSocketPath;
+	private bool stopped;
 
 	private DebugServer(WebApplication app, DebugServerOptions options)
 	{
 		this.app = app;
-		InspectUrl = new Uri($"http://127.0.0.1:{options.Port}/json/list");
+		pageWebSocketPath = options.PageWebSocketPath;
+		Port = options.Port;
+		InspectUrl = new Uri($"http://127.0.0.1:{Port}/json/list");
 	}
 
 	/// <inheritdoc/>
-	public Uri InspectUrl { get; }
+	public int Port { get; private set; }
+
+	/// <inheritdoc/>
+	public Uri InspectUrl { get; private set; }
+
+	/// <inheritdoc/>
+	public string GetDevToolsUrl(string targetId = "main") =>
+		$"devtools://devtools/bundled/inspector.html?ws=127.0.0.1:{Port}{pageWebSocketPath}/{targetId}";
 
 	/// <inheritdoc/>
 	public IServiceProvider Services => app.Services;
@@ -65,6 +78,12 @@ public sealed class DebugServer : IDebugServer
 			o.DevToolsFrontendUrlFormat = options.DevToolsFrontendUrlFormat;
 		});
 
+		hostBuilder.Services.AddSingleton(new InspectionTargetOptions
+		{
+			Title = options.TargetTitle,
+			Url = options.TargetUrl,
+		});
+
 		configureCdp?.Invoke(cdpBuilder);
 
 		var app = hostBuilder.Build();
@@ -80,14 +99,43 @@ public sealed class DebugServer : IDebugServer
 	}
 
 	/// <inheritdoc/>
-	public Task StartAsync(CancellationToken ct = default) => app.StartAsync(ct);
+	public async Task StartAsync(CancellationToken ct = default)
+	{
+		await app.StartAsync(ct).ConfigureAwait(false);
+
+		var addresses = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses;
+		if (addresses is not null)
+		{
+			foreach (var address in addresses)
+			{
+				if (Uri.TryCreate(address, UriKind.Absolute, out var uri) && uri.Port > 0)
+				{
+					Port = uri.Port;
+					InspectUrl = new Uri($"http://127.0.0.1:{Port}/json/list");
+					break;
+				}
+			}
+		}
+	}
 
 	/// <inheritdoc/>
-	public Task StopAsync(CancellationToken ct = default) => app.StopAsync(ct);
+	public async Task StopAsync(CancellationToken ct = default)
+	{
+		if (stopped) return;
+		stopped = true;
+		await app.StopAsync(ct).ConfigureAwait(false);
+	}
 
 	/// <inheritdoc/>
 	public async ValueTask DisposeAsync()
 	{
+		if (!stopped)
+		{
+			using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+			try { await StopAsync(cts.Token).ConfigureAwait(false); }
+			catch { }
+		}
+
 		await app.DisposeAsync().ConfigureAwait(false);
 	}
 }

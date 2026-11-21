@@ -3,8 +3,11 @@ namespace Enyim.Iris.Server.Hosting;
 /// <summary>Configuration for an embedded <see cref="IDebugServer"/>.</summary>
 public sealed class DebugServerOptions
 {
-	/// <summary>Loopback port the embedded Kestrel listener binds to. Default: 9333.</summary>
-	public int Port { get; set; } = 9333;
+	/// <summary>Loopback port the embedded Kestrel listener binds to. Default: 9222. Use 0 for an ephemeral port.</summary>
+	public int Port { get; set; } = 9222;
+
+	/// <summary>Deterministic target id for the default page target (allows DevTools reconnect across restarts).</summary>
+	public string TargetId { get; set; } = "main";
 
 	/// <summary>Title shown in edge://inspect / chrome://inspect for the page target.</summary>
 	public string TargetTitle { get; set; } = "Debug Target";

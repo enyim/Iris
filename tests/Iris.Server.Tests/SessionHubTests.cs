@@ -100,6 +100,29 @@ public class SessionHubTests
 		Assert.False(s1.HasPendingOutput(), "unregistered session should not receive events");
 	}
 
+	[Fact]
+	public void SessionCount_tracks_register_and_unregister()
+	{
+		var hub = new CdpSessionHub();
+		var counts = new List<int>();
+		hub.SessionCountChanged += counts.Add;
+
+		var s1 = MakeSession(hub, "s1");
+		var s2 = MakeSession(hub, "s2");
+
+		Assert.Equal(0, hub.SessionCount);
+		hub.Register(s1);
+		Assert.Equal(1, hub.SessionCount);
+		hub.Register(s2);
+		Assert.Equal(2, hub.SessionCount);
+		hub.Unregister(s1);
+		Assert.Equal(1, hub.SessionCount);
+		hub.Unregister(s2);
+		Assert.Equal(0, hub.SessionCount);
+
+		Assert.Equal([1, 2, 1, 0], counts);
+	}
+
 	// --- helpers ---
 
 	private sealed class NullCdpConnection : ICdpConnection

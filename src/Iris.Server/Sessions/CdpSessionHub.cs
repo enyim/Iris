@@ -9,9 +9,21 @@ public sealed class CdpSessionHub : ICdpSessionHub
 {
 	private readonly ConcurrentDictionary<CdpSession, byte> sessions = new();
 
-	public void Register(CdpSession session) => sessions.TryAdd(session, 0);
+	public int SessionCount => sessions.Count;
 
-	public void Unregister(CdpSession session) => sessions.TryRemove(session, out _);
+	public event Action<int>? SessionCountChanged;
+
+	public void Register(CdpSession session)
+	{
+		if (sessions.TryAdd(session, 0))
+			SessionCountChanged?.Invoke(sessions.Count);
+	}
+
+	public void Unregister(CdpSession session)
+	{
+		if (sessions.TryRemove(session, out _))
+			SessionCountChanged?.Invoke(sessions.Count);
+	}
 
 	public ValueTask BroadcastAsync(IEvent evt, CancellationToken cancellationToken = default)
 	{

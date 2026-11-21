@@ -3,12 +3,12 @@ using System.Collections.Concurrent;
 namespace Enyim.Iris.Server.Targets;
 
 /// <summary>Thread-safe in-memory <see cref="ICdpTargetRegistry"/>.</summary>
-public sealed class CdpTargetRegistry : ICdpTargetRegistry
+public sealed class CdpTargetRegistry(string? browserId = null) : ICdpTargetRegistry
 {
 	private readonly ConcurrentDictionary<string, CdpTarget> targets = new(StringComparer.Ordinal);
 
-	// Dashed GUID to match the browser id format real Chrome/Edge report in /json/version.
-	public string BrowserId { get; } = Guid.NewGuid().ToString();
+	// Deterministic id by default so DevTools / browser clients can reconnect across app restarts.
+	public string BrowserId { get; } = String.IsNullOrEmpty(browserId) ? "browser" : browserId;
 
 	public IReadOnlyCollection<CdpTarget> GetTargets() => targets.Values.ToArray();
 

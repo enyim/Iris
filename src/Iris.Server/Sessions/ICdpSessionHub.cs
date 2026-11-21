@@ -9,6 +9,12 @@ namespace Enyim.Iris.Server.Sessions;
 /// </summary>
 public interface ICdpSessionHub
 {
+	/// <summary>Number of currently connected CDP client sessions.</summary>
+	int SessionCount { get; }
+
+	/// <summary>Raised whenever a session connects or disconnects, passing the new <see cref="SessionCount"/>.</summary>
+	event Action<int>? SessionCountChanged;
+
 	void Register(CdpSession session);
 	void Unregister(CdpSession session);
 

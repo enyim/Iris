@@ -40,6 +40,9 @@ public sealed class CdpDiscoveryController(
 		});
 	}
 
+	[HttpGet("/json/protocol")]
+	public IActionResult GetProtocol() => CdpContent(new { });
+
 	// TODO bridge these back into the observed app so they can act on it
 
 	[HttpGet("/json/activate/{id}")]
@@ -63,7 +66,7 @@ public sealed class CdpDiscoveryController(
 			WebSocketDebuggerUrl = wsUrl,
 			DevToolsFrontendUrl = opts.DevToolsFrontendUrlFormat is { } fmt
 				? fmt.Replace("{ws}", wsHostPath)
-				: $"/devtools/inspector.html?ws={wsHostPath}",
+				: $"devtools://devtools/bundled/inspector.html?ws={wsHostPath}",
 			FaviconUrl = target.FaviconUrl,
 		};
 	}
@@ -71,7 +74,10 @@ public sealed class CdpDiscoveryController(
 	private string WsBase() => $"{(Request.IsHttps ? "wss" : "ws")}://{Request.Host.Value}";
 
 	// Chrome's discovery HTTP client requires Content-Length and does not handle chunked transfer.
-	// ContentResult buffers the string and writes the correct byte-length header.
-	private ContentResult CdpContent(object value) =>
-		Content(JsonSerializer.Serialize(value, CdpJson.Payload), "application/json; charset=UTF-8");
+	// ContentResult buffers the string and writes the correct byte-length header; no-store prevents stale target caching.
+	private ContentResult CdpContent(object value)
+	{
+		Response.Headers.CacheControl = "no-store";
+		return Content(JsonSerializer.Serialize(value, CdpJson.Payload), "application/json; charset=UTF-8");
+	}
 }

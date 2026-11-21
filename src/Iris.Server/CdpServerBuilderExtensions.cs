@@ -2,6 +2,7 @@ using Enyim.Iris.Server.Handlers;
 using Enyim.Iris.Server.Targets;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Enyim.Iris.Server;
 
@@ -17,6 +18,8 @@ public static class CdpServerBuilderExtensions
 	/// <param name="cdp">The server builder returned by <c>AddCdpServer()</c>.</param>
 	public static ICdpServerBuilder AddDefaultHandlers(this ICdpServerBuilder cdp)
 	{
+		cdp.Services.TryAddSingleton<InspectionTargetOptions>();
+
 		// init
 		cdp.AddCommandHandler<RuntimeEnableHandler>();
 		cdp.AddCommandHandler<DebuggerEnableHandler>();
@@ -24,13 +27,16 @@ public static class CdpServerBuilderExtensions
 		cdp.AddCommandHandler<InspectorEnableHandler>();
 		cdp.AddCommandHandler<DomEnableHandler>();
 		cdp.AddCommandHandler<CssEnableHandler>();
+		cdp.AddCommandHandler<CssTrackComputedStyleUpdatesHandler>();
+		cdp.AddCommandHandler<PageEnableHandler>();
+		cdp.AddCommandHandler<PageGetFrameTreeHandler>();
+		cdp.AddCommandHandler<PageGetResourceTreeHandler>();
+		cdp.AddCommandHandler<OverlayEnableHandler>();
 
 		cdp.AddCommandHandler<BrowserGetVersionHandler>();
 
 		cdp.AddCommandHandler<TargetGetTargetsHandler>();
 		cdp.AddCommandHandler<TargetSetDiscoverTargetsHandler>();
-
-		//cdp.MapWhen(c => c.EndsWith(".enable"), ctx => ValueTask.FromResult(new CdpResult()));
 
 		return cdp;
 	}

@@ -58,10 +58,43 @@ public sealed class IntegrationTests : IAsyncLifetime
 	[Fact]
 	public async Task Json_list_advertises_a_page_target()
 	{
-		using var doc = JsonDocument.Parse(await http.GetStringAsync("/json/list", Timeout));
+		using var response = await http.GetAsync("/json/list", Timeout);
+		response.EnsureSuccessStatusCode();
+		Assert.True(response.Headers.CacheControl?.NoStore);
+
+		using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Timeout));
 		var target = Assert.Single(doc.RootElement.EnumerateArray().ToArray());
 		Assert.Equal("page", target.GetProperty("type").GetString());
 		Assert.StartsWith("ws", target.GetProperty("webSocketDebuggerUrl").GetString());
+		Assert.StartsWith("devtools://devtools/bundled/inspector.html?ws=", target.GetProperty("devtoolsFrontendUrl").GetString());
+	}
+
+	[Fact]
+	public async Task Browser_websocket_accepts_connections()
+	{
+		using var doc = JsonDocument.Parse(await http.GetStringAsync("/json/version", Timeout));
+		var wsUrl = doc.RootElement.GetProperty("webSocketDebuggerUrl").GetString()!;
+
+		using var ws = new ClientWebSocket();
+		await ws.ConnectAsync(new Uri(wsUrl), Timeout);
+		await SendAsync(ws, """{"id":10,"method":"Browser.getVersion"}""");
+		using var response = await ReceiveAsync(ws);
+		Assert.Equal(10, response.RootElement.GetProperty("id").GetInt32());
+		Assert.Equal("Chrome/124.0.6367.207", response.RootElement.GetProperty("result").GetProperty("product").GetString());
+	}
+
+	[Fact]
+	public async Task Default_handlers_answer_page_and_overlay_commands()
+	{
+		using var socket = await ConnectToPageAsync();
+
+		await SendAsync(socket, """{"id":20,"method":"Page.getFrameTree"}""");
+		using var frameTree = await ReceiveAsync(socket);
+		Assert.Equal("https://example.com/", frameTree.RootElement.GetProperty("result").GetProperty("frameTree").GetProperty("frame").GetProperty("url").GetString());
+
+		await SendAsync(socket, """{"id":21,"method":"Overlay.enable"}""");
+		using var overlay = await ReceiveAsync(socket);
+		Assert.False(overlay.RootElement.TryGetProperty("error", out _));
 	}
 
 	[Fact]

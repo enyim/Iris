@@ -7,8 +7,14 @@ namespace Enyim.Iris.Server.Hosting;
 /// </summary>
 public interface IDebugServer : IAsyncDisposable
 {
+	/// <summary>The actual loopback port Kestrel bound to (resolved after <see cref="StartAsync"/>).</summary>
+	int Port { get; }
+
 	/// <summary>The HTTP base URL for the CDP discovery endpoint (<c>/json/list</c>).</summary>
 	Uri InspectUrl { get; }
+
+	/// <summary>Direct <c>devtools://</c> URL for attaching Chrome/Edge DevTools to a page target without <c>chrome://inspect</c>.</summary>
+	string GetDevToolsUrl(string targetId = "main");
 
 	/// <summary>DI service container for the embedded server. Use to resolve registered services.</summary>
 	IServiceProvider Services { get; }
