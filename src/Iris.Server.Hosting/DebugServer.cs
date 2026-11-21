@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -49,7 +50,13 @@ public sealed class DebugServer : IDebugServer
 	/// <summary>Creates and configures an embedded debug server. Call <see cref="StartAsync"/> to begin listening.</summary>
 	/// <param name="configure">Options for the server (port, target info, browser identity).</param>
 	/// <param name="configureCdp">Optional callback to register CDP command handlers on the builder.</param>
-	public static IDebugServer Create(Action<DebugServerOptions> configure, Action<ICdpServerBuilder>? configureCdp = null, string? environment = null)
+	/// <param name="environment">Optional ASP.NET Core environment name.</param>
+	/// <param name="configureEndpoints">Optional callback to map additional HTTP endpoints (e.g., a built-in web inspector UI).</param>
+	public static IDebugServer Create(
+		Action<DebugServerOptions> configure,
+		Action<ICdpServerBuilder>? configureCdp = null,
+		string? environment = null,
+		Action<IEndpointRouteBuilder>? configureEndpoints = null)
 	{
 		var options = new DebugServerOptions();
 		configure(options);
@@ -97,6 +104,7 @@ public sealed class DebugServer : IDebugServer
 
 		app.UseWebSockets();
 		app.MapCdpServer();
+		configureEndpoints?.Invoke(app);
 
 		return new DebugServer(app, options);
 	}
