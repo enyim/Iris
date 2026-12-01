@@ -1,5 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <PropertyGroup>
+    <!-- generated from the CDP schema, which links deprecated types from (deprecated) members: CS0612/CS0618
+         inside the contracts are expected. Consumers still get the warnings when they use them -->
+    <NoWarn>$(NoWarn);CS0612;CS0618</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="ChromeProtocol.Core" />
   </ItemGroup>
